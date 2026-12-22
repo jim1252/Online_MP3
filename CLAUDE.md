@@ -14,7 +14,7 @@ https://github.com/jim1252/MP3_Player (Tkinter + pygame). The two are separate: 
 - `library.py` - paths, tags, SQLite, playlists, album art. Anything the person should be told about
   is a `PlayerError`, which reaches the page as `{"error": ...}`.
 - `visualiser.py` - decodes a song with ffmpeg and works out the bars. Same sums as MP3_Player's.
-- `themes.py` - copied from MP3_Player. `make_icons.py` draws the buttons (needs pillow; only run it
+- `themes.py` - copied from MP3_Player. `make_icons.py` draws the buttons (only run it
   when a theme changes).
 - `templates/index.html`, `static/style.css` - the page. Theme colours are CSS variables.
 - `static/player.js` - the player. Function names match MP3_Dev.py where possible.

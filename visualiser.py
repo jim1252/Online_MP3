@@ -12,9 +12,10 @@ import threading
 from functools import lru_cache
 import numpy as np
 
-# If you change FPS or BANDS, change them at the top of static/visualiser.js too
+# If you change FPS, BANDS or SEGMENTS, change them at the top of static/visualiser.js too
 FPS = 30               # how many times a second the bars are worked out
 BANDS = 20             # number of bars
+SEGMENTS = 12          # number of lights in each bar
 LOWEST_HZ = 50         # frequency of the left-hand bar
 HIGHEST_HZ = 14000     # frequency of the right-hand bar
 RANGE_DB = 45          # loudness range shown, from an empty bar to a full one
@@ -80,4 +81,5 @@ def analyse(path, modified):
 	loudest = np.percentile(db, 99, axis=0)
 	loudest = np.maximum(loudest, loudest.max() - 25)
 	levels = np.clip((db - (loudest - RANGE_DB)) / RANGE_DB, 0, 1)
-	return (levels * 255).astype(np.uint8).tobytes()
+	# Round to whole lights. It looks the same, and squashes down much smaller for sending.
+	return (np.round(levels * SEGMENTS) * (255 // SEGMENTS)).astype(np.uint8).tobytes()

@@ -408,9 +408,9 @@ function play_song(song, start = 0) {
 	if (start) audio.currentTime = start;
 	apply_volume();
 	start_audio();
-	visualiser.load(song.path);
+	visualiser.clear(song.path);
 	select(song);
-	set_status('');
+	set_status('Loading...');
 	show_position(start);
 	show_on_lock_screen(song);
 	remember_state();
@@ -423,6 +423,19 @@ function start_audio() {
 		if (e.name === 'NotAllowedError') set_status('Press Play to start the music');
 	});
 }
+
+// The song has started (or carried on). The bars are only fetched now, so that on a slow
+// connection they don't hold up the music.
+audio.onplaying = () => {
+	if (!current || stopped) return;
+	if ($('status').textContent === 'Loading...') set_status('');
+	visualiser.load(current.path);
+};
+
+// The music has run out before the next bit has arrived
+audio.onwaiting = () => {
+	if (!stopped) set_status('Loading...');
+};
 
 audio.onerror = () => {
 	if (!current || stopped) return;

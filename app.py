@@ -6,8 +6,10 @@
 #   visualiser.py         - works out the bouncing bars
 #   static/player.js      - the player itself, which runs in the browser
 
+import gzip
 import os
-from flask import Flask, Response, abort, jsonify, render_template, request, send_file
+from flask import Flask, Response, abort, jsonify, render_template, request
+from werkzeug.wsgi import wrap_file
 import library
 import visualiser
 from themes import THEMES
@@ -64,16 +66,40 @@ def page():
 
 # ---------------- Songs ----------------
 
-# The music itself. conditional=True lets the browser ask for part of a song, which is how
-# jumping about with the slider works.
+# The music itself. The browser can ask for part of a song (a "range"), which is how jumping
+# about with the slider works.
+# The file is handed to waitress to send by itself in the background (wrap_file), so devices on
+# a slow connection don't use up the threads and keep everyone else waiting.
 @app.get('/song')
 def song():
 	path = library.song_file(request.args.get('path', ''))
-	return send_file(path, mimetype='audio/mpeg', conditional=True)
+	file = open(path, 'rb')
+	info = os.fstat(file.fileno())
+	size = info.st_size
+	# A label for this version of the file, so the browser can tell if it has changed
+	version = f'"{info.st_mtime_ns:x}-{size:x}"'
+	start, end, status = 0, size, 200
+	# If-Range means "only send part if it's still the same file"
+	if request.range and request.headers.get('If-Range', version) == version:
+		part = request.range.range_for_length(size)
+		if part is None:
+			file.close()
+			return Response(status=416, headers={'Content-Range': f'bytes */{size}'})
+		start, end = part
+		status = 206
+	file.seek(start)
+	response = Response(wrap_file(request.environ, file), status=status, mimetype='audio/mpeg', direct_passthrough=True)
+	response.content_length = end - start
+	response.headers['Accept-Ranges'] = 'bytes'
+	response.headers['ETag'] = version
+	if status == 206:
+		response.headers['Content-Range'] = f'bytes {start}-{end - 1}/{size}'
+	return response
 
 @app.get('/art')
 def art():
-	found = library.album_art(request.args.get('path', ''))
+	path = library.song_file(request.args.get('path', ''))
+	found = library.small_album_art(request.args.get('path', ''), os.path.getmtime(path))
 	if found is None:
 		abort(404)
 	data, kind = found
@@ -88,7 +114,8 @@ def levels():
 	except (OSError, ValueError) as e:
 		print('No bars for', path, e)
 		abort(404)
-	return Response(data, mimetype='application/octet-stream')
+	# Squashed for sending - the browser unsquashes it by itself
+	return Response(gzip.compress(data), mimetype='application/octet-stream', headers={'Content-Encoding': 'gzip'})
 
 # Tags, plays and ratings for a list of songs
 @app.post('/api/songs')
