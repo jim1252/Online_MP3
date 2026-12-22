@@ -9,7 +9,10 @@ import configparser
 import os
 import sqlite3
 from datetime import datetime
+from functools import lru_cache
+from io import BytesIO
 from mutagen.mp3 import MP3
+from PIL import Image
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
 
@@ -447,3 +450,24 @@ def album_art(song):
 			if kind:
 				return data, kind
 	return None
+
+# Size the album art is sent at (pixels). Pictures inside MP3s can be bigger than the song's
+# first minute of music, so shrinking them lets the song start sooner.
+ART_SIZE = 300
+
+# Album art shrunk to a small JPEG. The last 200 are remembered.
+# 'modified' is only there so a changed file is done again.
+@lru_cache(maxsize=200)
+def small_album_art(song, modified):
+	found = album_art(song)
+	if found is None:
+		return None
+	try:
+		img = Image.open(BytesIO(found[0])).convert('RGB')
+		img.thumbnail((ART_SIZE, ART_SIZE))
+		small = BytesIO()
+		img.save(small, 'JPEG', quality=80)
+	except Exception as e:
+		print('Could not shrink the album art for', song, e)
+		return None
+	return small.getvalue(), 'image/jpeg'

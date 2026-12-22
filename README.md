@@ -106,3 +106,12 @@ sudo systemctl restart online-mp3
 - All Music: every song on the server in one list
 - Search across all the folders
 - Add songs to playlists straight from that list
+
+If songs are slow to start, it's usually the network rather than the player. On the server, this
+shows how fast it can send a song without the network being involved (put a real song's path in):
+
+```bash
+curl -G -o /dev/null -w '%{speed_download} bytes a second\n' --data-urlencode 'path=ABBA/Gold/Fernando.mp3' http://localhost:8130/song
+```
+
+If that's in the millions, the player is fine and it's the connection between the two that's slow.

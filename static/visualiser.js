@@ -4,7 +4,7 @@
 
 const FPS = 30;              // must match visualiser.py
 const BANDS = 20;            // must match visualiser.py
-const SEGMENTS = 12;         // number of lights in each bar
+const SEGMENTS = 12;         // number of lights in each bar (must match visualiser.py)
 const FALL_SPEED = 0.06;     // how quickly bars drop (bigger = faster)
 const PEAK_HOLD = 12;        // frames the little peak light waits before it starts to fall
 const LATENCY = 0.05;        // seconds - if the bars look slightly early, make this bigger
@@ -51,6 +51,14 @@ class Visualiser {
 		if (this.kind) {
 			for (const speck of this.specks) speck.colour = pick(this.kind.colours);
 		}
+	}
+
+	// A different song is on its way - forget the old one's levels
+	clear(next_song) {
+		if (next_song === this.song) return;
+		this.song = null;
+		this.levels = null;
+		this.message = '';
 	}
 
 	// Get the levels for a new song
