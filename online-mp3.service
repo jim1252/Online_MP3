@@ -1,0 +1,13 @@
+[Unit]
+Description=Online MP3 player
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=james
+WorkingDirectory=/home/james/Online_MP3
+ExecStart=/home/james/Online_MP3/venv/bin/python app.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

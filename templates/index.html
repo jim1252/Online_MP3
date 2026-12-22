@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online MP3</title>
+<!-- No / at the start of any address, so the page works at :8130/ and at /mp3/ -->
+<link rel="icon" href="static/icons/btn_play.png">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<!-- The menus are filled in by player.js -->
+<nav id="menu_bar" aria-label="Menus"></nav>
+
+<h1 id="title">MAC's MEGA MIXES</h1>
+
+<section id="now_playing">
+	<div id="info">
+		<img id="art" src="static/icons/music_note.png" alt="" width="140" height="140">
+		<div id="info_text">
+			<h2 id="current_song"></h2>
+			<div id="song_info">No Song Selected</div>
+		</div>
+	</div>
+	<canvas id="bars" aria-hidden="true"></canvas>
+</section>
+
+<section id="playlist">
+	<header>
+		<span id="playlist_name">Playlist: New Playlist</span>
+		<span id="playlist_summary">No songs</span>
+	</header>
+	<div id="table_box" tabindex="0" aria-label="Songs in the playlist">
+		<table>
+			<thead><tr id="headings"></tr></thead>
+			<tbody id="songs"></tbody>
+		</table>
+		<p id="empty">Nothing here yet. Use <b>Add Songs</b> to pick some music, or <b>Playlist &gt; Open Playlist</b>.</p>
+	</div>
+	<footer>
+		<button class="text_button" id="move_up" title="Move the selected song up the playlist">Move Up</button>
+		<button class="text_button" id="move_down" title="Move the selected song down the playlist">Move Down</button>
+		<button class="text_button" id="add_to" title="Add the selected song to another playlist">Add to Playlist...</button>
+		<span id="sort_hint">Click a column heading to sort</span>
+	</footer>
+</section>
+
+<section id="controls">
+	<div id="position_row">
+		<span id="time_now">0:00</span>
+		<input type="range" id="position" min="0" max="100" value="0" step="1" aria-label="Position in the song">
+		<span id="time_total">0:00</span>
+	</div>
+	<div id="button_row">
+		<div id="buttons">
+			<button class="picture" data-picture="previous" id="previous"></button>
+			<button class="picture" data-picture="back10" id="back10"></button>
+			<button class="picture" data-picture="play" id="play"></button>
+			<button class="picture" data-picture="pause" id="pause"></button>
+			<button class="picture" data-picture="stop" id="stop"></button>
+			<button class="picture" data-picture="forward10" id="forward10"></button>
+			<button class="picture" data-picture="next" id="next"></button>
+			<button class="picture gap" data-picture="shuffle_off" id="shuffle"></button>
+			<button class="picture" data-picture="repeat_off" id="repeat"></button>
+		</div>
+		<div id="volume_box">
+			<button class="picture" data-picture="mute_off" id="mute"></button>
+			<img data-picture="volume_down" alt="">
+			<input type="range" id="volume" min="0" max="100" value="100" step="1" aria-label="Volume">
+			<img data-picture="volume_up" alt="">
+			<span id="volume_level">100%</span>
+		</div>
+	</div>
+	<div id="status_row">
+		<span id="sleep_label"></span>
+		<span id="status" role="status"></span>
+	</div>
+</section>
+
+<audio id="audio" preload="auto"></audio>
+
+<!-- Pop-up windows: questions, the list of playlists, and Add Songs. player.js fills them in. -->
+<dialog id="dialog"></dialog>
+
+<script>
+	// The themes and auto playlists, handed over from Python
+	const THEMES = {{ themes|tojson }};
+	const AUTO_PLAYLISTS = {{ auto_playlists|tojson }};
+</script>
+<script src="static/visualiser.js"></script>
+<script src="static/windows.js"></script>
+<script src="static/player.js"></script>
+</body>
+</html>

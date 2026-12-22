@@ -1,0 +1,7 @@
+config.ini
+online_mp3.db*
+playlists/
+venv/
+env/
+__pycache__/
+*.log

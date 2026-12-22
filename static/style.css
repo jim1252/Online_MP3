@@ -1,0 +1,143 @@
+/* The look of the player. Every colour that a theme can change is a --variable;
+   apply_theme() in player.js sets them from themes.py. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+	display: flex; flex-direction: column; gap: 10px;
+	height: 100dvh; padding: 0 14px 6px;
+	background: var(--window_bg); color: var(--window_fg);
+	font: 14px Helvetica, Arial, sans-serif;
+}
+button, input { font: inherit; }
+:focus-visible { outline: 2px solid var(--title_edge); outline-offset: 2px; }
+
+/* ---- Menus ---- */
+#menu_bar { display: flex; flex-wrap: wrap; margin: 0 -14px; padding: 2px 8px; }
+#menu_bar > button { background: none; border: 0; color: inherit; padding: 6px 9px; border-radius: 3px; cursor: pointer; }
+#menu_bar > button:hover, #menu_bar > button.open { background: var(--heading_bg); color: var(--heading_fg); }
+.menu {
+	position: fixed; z-index: 10; min-width: 190px; max-width: 94vw; max-height: 80vh; overflow-y: auto;
+	background: var(--header_bg); color: var(--panel_fg);
+	border: 1px solid var(--title_edge); padding: 4px 0; box-shadow: 0 4px 14px #0008;
+}
+.menu button {
+	display: flex; justify-content: space-between; gap: 20px; width: 100%;
+	background: none; border: 0; color: inherit; text-align: left; padding: 7px 14px; cursor: pointer;
+}
+.menu button:hover:enabled, .menu button:focus-visible { background: var(--heading_hover); color: var(--heading_fg); outline: 0; }
+.menu button:disabled { opacity: .55; cursor: default; }
+.menu hr { border: 0; border-top: 1px solid var(--heading_hover); margin: 4px 0; }
+.menu .key { opacity: .7; }
+
+/* ---- Title and now playing ---- */
+#title {
+	margin: 0; padding: 7px; text-align: center; font-size: 30px; line-height: 1.15;
+	background: var(--title_bg); color: var(--title_fg); border: 2px solid var(--title_edge);
+}
+#now_playing { display: flex; gap: 10px; height: 178px; flex: none; }
+#info { display: flex; gap: 10px; flex: 1 1 45%; min-width: 0; padding: 8px; background: var(--panel_bg); color: var(--panel_fg); }
+#art { width: 140px; height: 140px; object-fit: contain; flex: none; align-self: center; }
+#info_text { min-width: 0; overflow: hidden; }
+#current_song { margin: 0 0 3px; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#song_info { font-size: 13px; line-height: 1.27; }
+#song_info div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bars { flex: 1 1 55%; min-width: 0; width: 0; height: 100%; background: var(--bars_bg); }
+
+/* ---- Playlist ---- */
+#playlist { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel_bg); color: var(--panel_fg); }
+#playlist header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 8px; background: var(--header_bg); }
+#playlist_name { font-size: 17px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#playlist_summary { white-space: nowrap; }
+#table_box { flex: 1; min-height: 0; overflow-y: auto; outline-offset: -2px; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th { position: sticky; top: 0; z-index: 1; padding: 0; background: var(--heading_bg); color: var(--heading_fg); text-align: left; }
+th button, th span { display: block; width: 100%; padding: 5px 6px; background: none; border: 0; color: inherit; font-weight: bold; text-align: inherit; white-space: nowrap; }
+th button { cursor: pointer; }
+th button:hover { background: var(--heading_hover); }
+td { padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+tbody { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+tr.selected td { background: var(--selected_bg); color: var(--selected_fg); }
+tr.playing td { font-weight: bold; }
+.num { width: 48px; } .year { width: 62px; } .time { width: 62px; } .rating { width: 88px; }
+.plays { width: 62px; } .last { width: 130px; } .more { width: 40px; }
+.num, .year, .time, .plays, .last { text-align: right; }
+td.more { padding: 0; }
+td.more button { width: 100%; padding: 4px 0; background: none; border: 0; color: inherit; cursor: pointer; font-weight: bold; }
+#empty { padding: 20px; text-align: center; margin: 0; }
+#playlist footer { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
+#sort_hint { margin-left: auto; color: var(--hint_fg); }
+.text_button {
+	background: var(--button_bg); color: var(--button_fg); border: 1px solid var(--title_edge);
+	border-radius: 2px; padding: 5px 12px; cursor: pointer;
+}
+.text_button:hover:enabled { filter: brightness(1.15); }
+.text_button:disabled { opacity: .5; cursor: default; }
+
+/* ---- Controls ---- */
+#controls { flex: none; }
+#position_row { display: flex; align-items: center; gap: 10px; }
+#position { flex: 1; min-width: 0; }
+#time_now, #time_total { min-width: 42px; font-variant-numeric: tabular-nums; }
+#time_now { text-align: right; }
+input[type=range] { accent-color: var(--slider); height: 24px; margin: 0; cursor: pointer; }
+#button_row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 16px; }
+#buttons, #volume_box { display: flex; align-items: center; gap: 6px; }
+.picture { background: none; border: 0; padding: 0; line-height: 0; cursor: pointer; border-radius: 50%; }
+.picture:active { transform: scale(.94); }
+.gap { margin-left: 12px; }
+#volume { width: 150px; }
+#volume_level { width: 48px; }
+#status_row { display: flex; justify-content: space-between; gap: 12px; min-height: 20px; margin-top: 4px; }
+#sleep_label { font-weight: bold; white-space: nowrap; }
+#status { margin-left: auto; text-align: right; }
+
+/* ---- Pop-up windows ---- */
+dialog {
+	width: 560px; max-width: 94vw; max-height: 88dvh; padding: 0;
+	background: var(--panel_bg); color: var(--panel_fg); border: 2px solid var(--title_edge);
+}
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: #000a; }
+dialog h3 { margin: 0; padding: 10px 14px; background: var(--header_bg); font-size: 17px; }
+dialog .body { padding: 12px 14px; overflow-y: auto; white-space: pre-line; overflow-wrap: anywhere; }
+dialog .list { min-height: 120px; padding: 4px 0; white-space: normal; }
+dialog .list button, dialog .list label { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 14px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+dialog .list button:hover, dialog .list label:hover { background: var(--heading_hover); color: var(--heading_fg); }
+dialog .list input { width: 18px; height: 18px; accent-color: var(--slider); flex: none; }
+dialog .list p { padding: 6px 14px; margin: 0; }
+dialog .where { padding: 7px 14px; background: var(--heading_bg); color: var(--heading_fg); overflow-wrap: anywhere; }
+dialog .answers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 10px 14px; background: var(--header_bg); }
+dialog input[type=text], dialog input[type=number] { width: 100%; margin-top: 10px; padding: 8px; font-size: 16px; background: var(--window_bg); color: var(--window_fg); border: 1px solid var(--title_edge); }
+
+/* ---- Narrower windows: drop the columns that matter least ---- */
+@media (max-width: 1000px) { .publisher, .last { display: none; } #sort_hint { display: none; } }
+@media (max-width: 800px) { .year, .plays { display: none; } }
+
+/* ---- Phones ---- */
+@media (max-width: 640px) {
+	body { gap: 6px; padding: 0 6px 4px; }
+	#menu_bar { margin: 0 -6px; padding: 0 2px; flex-wrap: nowrap; }
+	#menu_bar > button { padding: 9px 7px; white-space: nowrap; }
+	#title { font-size: 18px; padding: 4px; }
+	#now_playing { flex-direction: column; height: auto; gap: 4px; }
+	#info { flex: none; padding: 5px; }
+	#art { width: 76px; height: 76px; }
+	#current_song { font-size: 16px; }
+	.extra { display: none; }
+	#bars { flex: none; width: 100%; height: 60px; }
+	.album, .num { display: none; }
+	.time { width: 50px; } .rating { width: 74px; }
+	td { padding: 9px 5px; }
+	td.rating { font-size: 12px; }
+	#playlist_name { font-size: 15px; }
+	.text_button { padding: 7px 9px; }
+	#buttons { width: 100%; justify-content: space-between; gap: 0; }
+	#buttons img { width: 36px; height: 36px; }
+	#buttons #play img { width: 48px; height: 48px; }
+	.gap { margin-left: 0; }
+	#volume_box { width: 100%; }
+	#volume { flex: 1; width: auto; min-width: 0; }
+}
+/* Phones on their side: leave room for the list */
+@media (max-height: 520px) { #now_playing, #title { display: none; } }
+@media (prefers-reduced-motion: reduce) { .picture:active { transform: none; } }
