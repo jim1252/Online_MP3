@@ -27,6 +27,9 @@ https://github.com/jim1252/MP3_Player (Tkinter + pygame). The two are separate: 
 - Every address in the page is relative (no `/` at the start), so it works at `:8130/` and `/mp3/`.
 - Sound uses a plain `<audio>` element, not Web Audio, so phones keep playing with the screen off.
   That's why the bars are worked out on the server. Keep it that way.
+- Android mutes Chrome if there's any gap in the sound while the screen is off (songs play silently with
+  the time still going up). `keep_android_awake()` plays `static/quiet.mp3` alongside to prevent that. It
+  must keep going between songs, and only stop when the music is paused or stopped.
 - `play_song(entry, start)` is the one place songs get started. `songs` is a list of entries;
   `current` and `selected` point at entries, not positions, so moving songs about is safe.
 - Shared data (history, playlists) is on the server; per-device state is in localStorage

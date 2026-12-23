@@ -417,6 +417,7 @@ function play_song(song, start = 0) {
 }
 
 function start_audio() {
+	keep_android_awake(true);
 	audio.play().catch((e) => {
 		// AbortError only means another song was picked before this one got going.
 		// Files that won't play are dealt with in audio.onerror.
@@ -424,11 +425,45 @@ function start_audio() {
 	});
 }
 
+// ---------------- Keeping Android awake ----------------
+// With the screen off, Android only lets Chrome make a sound while Chrome is running a special
+// "playing media" service. In the gap between two songs nothing is playing, so Chrome stops that
+// service - and Android won't let it start another one until you're looking at Chrome again.
+// The next song then plays with no sound, even though its time carries on going up.
+//
+// So on Android a second sound, far too quiet to hear, plays the whole time the music is on.
+// There's never a gap, so the service never stops. It's paused whenever the music is.
+const quiet = $('quiet');
+const on_android = /Android/i.test(navigator.userAgent);
+if (on_android) {
+	quiet.src = 'static/quiet.mp3';
+	quiet.preload = 'auto';
+}
+
+function keep_android_awake(on) {
+	if (!on_android) return;
+	if (!on) quiet.pause();
+	else if (quiet.paused) quiet.play().catch((e) => console.log('Quiet sound did not start:', e));
+}
+
+audio.onpause = () => {
+	// This also happens when a song reaches its end, which is exactly when the quiet sound
+	// has to carry on. Otherwise it's really been paused - by you, or by a phone call.
+	if (audio.paused && !audio.ended) {
+		keep_android_awake(false);
+		show_state_on_lock_screen();
+	}
+};
+
+// The phone carries on by itself after a call, without going through start_audio()
+audio.onplay = () => keep_android_awake(true);
+
 // The song has started (or carried on). The bars are only fetched now, so that on a slow
 // connection they don't hold up the music.
 audio.onplaying = () => {
 	if (!current || stopped) return;
 	if ($('status').textContent === 'Loading...') set_status('');
+	show_state_on_lock_screen();
 	visualiser.load(current.path);
 };
 
@@ -478,6 +513,7 @@ function play_pause() {
 function stop() {
 	stopped = true;
 	audio.pause();
+	keep_android_awake(false);
 	if (current) audio.currentTime = 0;
 	show_position(0);
 	set_status('Stopped');
@@ -617,6 +653,20 @@ function show_on_lock_screen(song) {
 		artwork: [{src: new URL(art_address(song), location.href).href}],
 	});
 }
+
+// Tell the phone whether it's playing and how far through it is. Without this it could show the
+// time of the quiet sound instead of the song's.
+function show_state_on_lock_screen() {
+	if (!('mediaSession' in navigator)) return;
+	navigator.mediaSession.playbackState = stopped ? 'none' : audio.paused ? 'paused' : 'playing';
+	if (!stopped && Number.isFinite(audio.duration) && audio.duration > 0) {
+		navigator.mediaSession.setPositionState({
+			duration: audio.duration, playbackRate: 1, position: Math.min(audio.currentTime, audio.duration),
+		});
+	}
+}
+
+audio.onseeked = show_state_on_lock_screen;
 
 if ('mediaSession' in navigator) {
 	const buttons = {
