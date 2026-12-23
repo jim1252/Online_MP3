@@ -79,6 +79,8 @@
 </section>
 
 <audio id="audio" preload="auto"></audio>
+<!-- Plays quietly in the background on Android phones - see "Keeping Android awake" in player.js -->
+<audio id="quiet" loop preload="none"></audio>
 
 <!-- Pop-up windows: questions, the list of playlists, and Add Songs. player.js fills them in. -->
 <dialog id="dialog"></dialog>
