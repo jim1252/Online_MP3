@@ -1091,6 +1091,7 @@ Ctrl+Left / Ctrl+Right - Previous / Next song
 Up / Down - Volume up / down
 M - Mute / Unmute
 1 to 5 - Rate the selected song (0 = no rating)
+F - Find songs (Search)
 Ctrl+O - Open playlist
 Ctrl+S - Save playlist`;
 
@@ -1112,6 +1113,7 @@ const MENUS = {
 		{label: 'Auto Playlists', items: () => Object.entries(AUTO_PLAYLISTS).map(([kind, auto]) => (
 			{label: auto.name, action: () => open_auto_playlist(kind)}))},
 	],
+	'Search': open_search,
 	'Add Songs': add_songs,
 	'Remove Songs': () => [
 		{label: 'Delete the selected song from playlist', action: delete_song},
@@ -1143,10 +1145,10 @@ function song_menu() {
 for (const [name, items] of Object.entries(MENUS)) {
 	const button = make('button', {}, name);
 	button.onclick = () => {
-		if (items === add_songs) {
-			// This one goes straight to its window
+		if (items === add_songs || items === open_search) {
+			// These go straight to their window
 			close_menu();
-			add_songs();
+			items();
 			return;
 		}
 		const was_open = button.classList.contains('open');
@@ -1195,6 +1197,7 @@ const KEYS = {
 	'ArrowUp': () => change_volume(5),
 	'ArrowDown': () => change_volume(-5),
 	'm': toggle_mute,
+	'f': open_search,
 };
 const CTRL_KEYS = {
 	'ArrowLeft': previous_song,
@@ -1204,7 +1207,8 @@ const CTRL_KEYS = {
 };
 
 document.addEventListener('keydown', (event) => {
-	if (event.key === 'Escape') close_menu();
+	// (Esc in a window is dealt with in windows.js)
+	if (event.key === 'Escape' && !$('dialog').open) close_menu();
 	// Leave the keyboard alone while a window or menu is open
 	if ($('dialog').open || open_menu || event.altKey || event.metaKey) return;
 	const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;

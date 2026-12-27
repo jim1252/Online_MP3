@@ -13,12 +13,15 @@ https://github.com/jim1252/MP3_Player (Tkinter + pygame). The two are separate: 
 - `app.py` - Flask + waitress. Only answers requests; the work is in the next two.
 - `library.py` - paths, tags, SQLite, playlists, album art. Anything the person should be told about
   is a `PlayerError`, which reaches the page as `{"error": ...}`.
+- `search.py` - fills the `tags` table for the whole library in a background thread, and searches a copy
+  of it kept in memory (`catalogue`).
 - `visualiser.py` - decodes a song with ffmpeg and works out the bars. Same sums as MP3_Player's.
 - `themes.py` - copied from MP3_Player. `make_icons.py` draws the buttons (only run it
   when a theme changes).
 - `templates/index.html`, `static/style.css` - the page. Theme colours are CSS variables.
 - `static/player.js` - the player. Function names match MP3_Dev.py where possible.
 - `static/windows.js` - `ask_server()`, menus, pop-up windows, the Add Songs window.
+- `static/search.js` - the Search window.
 - `static/visualiser.js` - draws the bars and specks.
 
 ## Worth knowing
@@ -35,8 +38,9 @@ https://github.com/jim1252/MP3_Player (Tkinter + pygame). The two are separate: 
 - Shared data (history, playlists) is on the server; per-device state is in localStorage
   (`remember_state()` / `restore_state()`).
 - Text goes on the page with `textContent`, never `innerHTML` - tags can have anything in them.
-- `tags` in the database is a cache of each file's tags, checked by date and size. The planned
-  All Music list and search can use it once something fills it for the whole library.
+- `tags` in the database is a cache of each file's tags, checked by date and size. Search uses it.
+- There's only one pop-up window (`#dialog`): opening another one replaces it. That's why Search remembers
+  what was typed and ticked, so it can be put back.
 
 ## Working on it
 - Make changes on a new branch and open a pull request for James to try before he merges it.
