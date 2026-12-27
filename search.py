@@ -1,6 +1,6 @@
 # Searching the whole music collection by artist, album, track, genre and year.
 #
-# Opening every MP3 to read its tags takes far too long to do for each search, so it works like
+# Opening every song to read its tags takes far too long to do for each search, so it works like
 # the index in a book:
 #   1. read_library() goes through the music folder in the background and copies every song's tags
 #      into the database (the 'tags' table). The first time can take a while with a big collection.

@@ -22,7 +22,7 @@ python3 -m venv venv
 venv/bin/pip install -r requirements.txt
 ```
 
-(`ffmpeg` is only for the visualiser bars.)
+(`ffmpeg` is for the visualiser bars, and for playing WMA and other music that browsers can't.)
 
 **2. Tell it where the music is**
 
@@ -31,7 +31,7 @@ cp config.example.ini config.ini
 nano config.ini
 ```
 
-Set `music =` to the folder with the MP3s in. Check the port (8130) is free with
+Set `music =` to the folder with the music in. Check the port (8130) is free with
 `sudo ss -tlnp | grep 8130` - no answer means it's free.
 
 **3. Try it**
@@ -72,6 +72,18 @@ sudo systemctl reload apache2
 
 There's no password, so anyone on the home network can use it. Don't open its port to the internet.
 
+## Kinds of music it plays
+
+| Kind | What happens |
+|---|---|
+| MP3, WAV, M4A (AAC) | Played as they are |
+| WMA, MP2, M4A (Apple Lossless) | The server makes an MP3 copy the first time, which takes a few seconds, and plays that |
+
+The original files are never changed. The copies go in the `converted` folder. It's safe to delete, and never
+grows past 5 GB: the ones played longest ago make way for new ones. (`MOST_SPACE` in `convert.py` changes that.)
+
+Copy-protected WMA files can't be played, and the player says so if you try one.
+
 ## Finding songs
 
 **Search** (or the F key) looks through the whole collection. Fill in as many boxes as you like: a song has
@@ -104,7 +116,7 @@ venv/bin/pip install -r requirements.txt
 sudo systemctl restart online-mp3
 ```
 
-`config.ini`, `online_mp3.db` and `playlists/` aren't in git, so updates don't touch them.
+`config.ini`, `online_mp3.db`, `playlists/` and `converted/` aren't in git, so updates don't touch them.
 
 ## Worth backing up
 

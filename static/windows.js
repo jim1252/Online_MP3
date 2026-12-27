@@ -239,7 +239,7 @@ function choose_songs(start_folder) {
 			label.append(make('input', {type: 'checkbox', className: 'song', value: song.path}), make('span', {}, song.name));
 			list.append(label);
 		}
-		if (!found.folders.length && !found.songs.length) list.append(make('p', {}, 'No MP3 songs in this folder'));
+		if (!found.folders.length && !found.songs.length) list.append(make('p', {}, 'No songs in this folder'));
 	}
 
 	function ticked() {
