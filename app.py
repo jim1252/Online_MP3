@@ -3,6 +3,7 @@
 #
 # This file only answers requests from the web page. The work is done in:
 #   library.py            - songs, tags, playlists, play counts and ratings
+#   convert.py            - makes an MP3 copy of songs that browsers can't play, such as WMA
 #   search.py             - finding songs by artist, album, track, genre and year
 #   visualiser.py         - works out the bouncing bars
 #   static/player.js      - the player itself, which runs in the browser
@@ -11,6 +12,7 @@ import gzip
 import os
 from flask import Flask, Response, abort, jsonify, render_template, request
 from werkzeug.wsgi import wrap_file
+import convert
 import library
 import search
 import visualiser
@@ -68,13 +70,17 @@ def page():
 
 # ---------------- Songs ----------------
 
+# What to tell the browser each kind of file is
+SOUND_TYPES = {'.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4'}
+
 # The music itself. The browser can ask for part of a song (a "range"), which is how jumping
 # about with the slider works.
 # The file is handed to waitress to send by itself in the background (wrap_file), so devices on
 # a slow connection don't use up the threads and keep everyone else waiting.
 @app.get('/song')
 def song():
-	path = library.song_file(request.args.get('path', ''))
+	# This is the song itself, or an MP3 copy if it's a kind that browsers can't play
+	path = convert.playable_file(library.song_file(request.args.get('path', '')))
 	file = open(path, 'rb')
 	info = os.fstat(file.fileno())
 	size = info.st_size
@@ -90,13 +96,20 @@ def song():
 		start, end = part
 		status = 206
 	file.seek(start)
-	response = Response(wrap_file(request.environ, file), status=status, mimetype='audio/mpeg', direct_passthrough=True)
+	response = Response(wrap_file(request.environ, file), status=status, mimetype=SOUND_TYPES[library.song_kind(path)], direct_passthrough=True)
 	response.content_length = end - start
 	response.headers['Accept-Ranges'] = 'bytes'
 	response.headers['ETag'] = version
 	if status == 206:
 		response.headers['Content-Range'] = f'bytes {start}-{end - 1}/{size}'
 	return response
+
+# Why won't a song play? The page asks this after it's had trouble with one. If there's a reason,
+# it goes back as an error, like any other problem.
+@app.get('/api/check')
+def check():
+	convert.playable_file(library.song_file(request.args.get('path', '')))
+	return jsonify(ok=True)
 
 @app.get('/art')
 def art():

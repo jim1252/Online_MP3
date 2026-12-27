@@ -13,6 +13,7 @@ https://github.com/jim1252/MP3_Player (Tkinter + pygame). The two are separate: 
 - `app.py` - Flask + waitress. Only answers requests; the work is in the next two.
 - `library.py` - paths, tags, SQLite, playlists, album art. Anything the person should be told about
   is a `PlayerError`, which reaches the page as `{"error": ...}`.
+- `convert.py` - makes an MP3 copy (in `converted/`) of songs browsers can't play: WMA, MP2, Apple Lossless.
 - `search.py` - fills the `tags` table for the whole library in a background thread, and searches a copy
   of it kept in memory (`catalogue`).
 - `visualiser.py` - decodes a song with ffmpeg and works out the bars. Same sums as MP3_Player's.
@@ -38,6 +39,8 @@ https://github.com/jim1252/MP3_Player (Tkinter + pygame). The two are separate: 
 - Shared data (history, playlists) is on the server; per-device state is in localStorage
   (`remember_state()` / `restore_state()`).
 - Text goes on the page with `textContent`, never `innerHTML` - tags can have anything in them.
+- Each kind of file has its own tag names: `TAG_CODES` in `library.py`. To add a kind, add it there, to
+  `SONG_KINDS`, and to `SOUND_TYPES` in `app.py` or `needs_converting()`.
 - `tags` in the database is a cache of each file's tags, checked by date and size. Search uses it.
 - There's only one pop-up window (`#dialog`): opening another one replaces it. That's why Search remembers
   what was typed and ticked, so it can be put back.

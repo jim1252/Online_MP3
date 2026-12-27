@@ -11,7 +11,10 @@ import sqlite3
 from datetime import datetime
 from functools import lru_cache
 from io import BytesIO
+from mutagen.asf import ASF
 from mutagen.mp3 import MP3
+from mutagen.mp4 import MP4
+from mutagen.wave import WAVE
 from PIL import Image
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -50,16 +53,24 @@ def full_path(song):
 def short_path(path):
 	return os.path.relpath(path, music_folder).replace(os.sep, '/')
 
-def is_mp3(name):
-	return name.lower().endswith('.mp3')
+# The kinds of music file the player knows, and what reads the tags of each one.
+# Kinds that browsers can't play are dealt with in convert.py.
+SONG_KINDS = {'.mp3': MP3, '.mp2': MP3, '.wav': WAVE, '.m4a': MP4, '.wma': ASF}
 
-# True if it's an MP3 in the music folder and the file is there
+# Which kind a file is, going by its ending: '.mp3', '.wma' and so on
+def song_kind(name):
+	return os.path.splitext(name)[1].lower()
+
+def is_song(name):
+	return song_kind(name) in SONG_KINDS
+
+# True if it's a song in the music folder and the file is there
 def song_exists(song):
 	try:
 		path = full_path(song)
 	except PlayerError:
 		return False
-	return is_mp3(path) and os.path.isfile(path)
+	return is_song(path) and os.path.isfile(path)
 
 # Like full_path(), but complains if the song isn't there
 def song_file(song):
@@ -108,12 +119,31 @@ def set_up():
 
 # ---------------- Tags ----------------
 
-# The text of one tag, or '' if the song hasn't got it. MP3 tags have short code names:
-# TIT2 is the title, TPE1 the artist, TALB the album and so on.
+# Each kind of file has its own code names for the same tags. 'original' is the year a song first
+# came out, and 'year' is usually the year of that album. '' means that kind hasn't got one.
+MP3_CODES = {'title': 'TIT2', 'artist': 'TPE1', 'album': 'TALB', 'track': 'TRCK', 'composer': 'TCOM',
+	'publisher': 'TPUB', 'genre': 'TCON', 'original': 'TDOR', 'year': 'TDRC'}
+# \xa9 is the copyright sign, which really is part of the names
+M4A_CODES = {'title': '\xa9nam', 'artist': '\xa9ART', 'album': '\xa9alb', 'track': 'trkn', 'composer': '\xa9wrt',
+	'publisher': '', 'genre': '\xa9gen', 'original': '', 'year': '\xa9day'}
+WMA_CODES = {'title': 'Title', 'artist': 'Author', 'album': 'WM/AlbumTitle', 'track': 'WM/TrackNumber',
+	'composer': 'WM/Composer', 'publisher': 'WM/Publisher', 'genre': 'WM/Genre',
+	'original': 'WM/OriginalReleaseYear', 'year': 'WM/Year'}
+# MP2 and WAV files use the same names as MP3
+TAG_CODES = {'.mp3': MP3_CODES, '.mp2': MP3_CODES, '.wav': MP3_CODES, '.m4a': M4A_CODES, '.wma': WMA_CODES}
+
+# The text of one tag, or '' if the song hasn't got it
 def tag_text(tags, code):
-	if tags is None or code not in tags:
+	if not tags or not code or code not in tags:
 		return ''
-	return str(tags[code]).replace('\0', ' / ').strip()
+	value = tags[code]
+	if code == 'trkn':
+		# M4A track numbers come as [(3, 12)], meaning 3 of 12
+		return str(value[0][0] or '')
+	if isinstance(value, list):
+		# M4A and WMA tags come as a list, because a song can have two artists
+		value = ' / '.join(str(item) for item in value)
+	return str(value).replace('\0', ' / ').strip()
 
 # The year from a date tag like '1979-05-01' (None if there isn't one)
 def tag_year(tags, code):
@@ -129,32 +159,30 @@ def read_tags_from_file(song, path):
 		'year': None, 'year_is_original': 0, 'length': 0,
 	}
 	try:
-		audio = MP3(path)
+		audio = SONG_KINDS[song_kind(path)](path)
 	except Exception as e:
 		print('Could not read', path, e)
 		return details
 	details['length'] = audio.info.length
 	tags = audio.tags
-	details['title'] = tag_text(tags, 'TIT2') or details['title']
-	details['artist'] = tag_text(tags, 'TPE1') or details['artist']
-	details['album'] = tag_text(tags, 'TALB') or details['album']
-	details['composer'] = tag_text(tags, 'TCOM') or details['composer']
-	details['publisher'] = tag_text(tags, 'TPUB') or details['publisher']
+	codes = TAG_CODES[song_kind(path)]
+	for name in ('title', 'artist', 'album', 'composer', 'publisher', 'genre'):
+		details[name] = tag_text(tags, codes[name]) or details[name]
 	# Track is often '3/12' - we only want the 3
-	track = tag_text(tags, 'TRCK').split('/')[0].strip()
+	track = tag_text(tags, codes['track']).split('/')[0].strip()
 	if track.isascii() and track.isdigit() and len(track) < 7:
 		details['track'] = int(track)
-	# .genres turns old number codes like (17) into words like Rock
-	if tags is not None and 'TCON' in tags and tags['TCON'].genres:
+	# MP3s can have number codes for the genre, like (17). .genres turns them into words like Rock.
+	if tags and 'TCON' in tags and tags['TCON'].genres:
 		details['genre'] = tags['TCON'].genres[0]
 	# Year: best is the original release date (when the song first came out). If that's not
 	# there, use the recording date or release date, usually the year of that album.
-	original = tag_year(tags, 'TDOR')
+	original = tag_year(tags, codes['original'])
 	if original:
 		details['year'] = original
 		details['year_is_original'] = 1
 	else:
-		details['year'] = tag_year(tags, 'TDRC') or tag_year(tags, 'TDRL')
+		details['year'] = tag_year(tags, codes['year']) or tag_year(tags, 'TDRL')
 	return details
 
 # Tags for one song - from the database if we've read it before and the file hasn't changed since
@@ -192,7 +220,7 @@ def song_details(songs):
 
 # ---------------- Looking through folders ----------------
 
-# What's in one folder: the folders inside it and its MP3s
+# What's in one folder: the folders inside it and its songs
 def browse(folder):
 	check_music_folder()
 	path = full_path(folder)
@@ -211,12 +239,12 @@ def browse(folder):
 		whole = os.path.join(path, name)
 		if os.path.isdir(whole):
 			folders.append({'name': name, 'path': short_path(whole)})
-		elif is_mp3(name):
+		elif is_song(name):
 			songs.append({'name': display_name(name), 'path': short_path(whole)})
 	here = '' if path == music_folder else short_path(path)
 	return {'folder': here, 'parent': os.path.dirname(here), 'folders': folders, 'songs': songs}
 
-# Every MP3 in a folder and all the folders inside it, in folder then file name order
+# Every song in a folder and all the folders inside it, in folder then file name order
 # (most albums' file names start with the track number, so they come out in track order)
 def songs_in_folder(folder):
 	check_music_folder()
@@ -225,7 +253,7 @@ def songs_in_folder(folder):
 	for here, folders, files in os.walk(path):
 		folders[:] = sorted((name for name in folders if not name.startswith('.')), key=str.lower)
 		for name in sorted(files, key=str.lower):
-			if is_mp3(name) and not name.startswith('.'):
+			if is_song(name) and not name.startswith('.'):
 				found.append(short_path(os.path.join(here, name)))
 	return found
 
@@ -408,7 +436,7 @@ def add_to_playlist(name, songs):
 	return len(new)
 
 # ---------------- Album art ----------------
-# Picture files to look for in a song's folder when the MP3 has no art inside it
+# Picture files to look for in a song's folder when the song has no art inside it
 COVER_FILES = ['cover.jpg', 'cover.png', 'folder.jpg', 'folder.png', 'front.jpg', 'front.png', 'albumart.jpg']
 
 # What kind of picture some data is, going by how it starts (None = not a picture we know)
@@ -423,22 +451,39 @@ def picture_type(data):
 		return 'image/webp'
 	return None
 
+# The picture inside a WMA's tag. It starts with a byte for the type of picture, 4 bytes for its size,
+# and two pieces of text (each one ends with two zero bytes). The picture is whatever's left, so
+# its size tells us where it starts.
+def wma_picture(value):
+	size = int.from_bytes(value[1:5], 'little')
+	return value[-size:] if 0 < size < len(value) else b''
+
+# The pictures stored inside a song, best first
+def pictures_inside(path):
+	tags = SONG_KINDS[song_kind(path)](path).tags
+	if not tags:
+		return []
+	if song_kind(path) == '.m4a':
+		return [bytes(picture) for picture in tags.get('covr', [])]
+	if song_kind(path) == '.wma':
+		return [wma_picture(picture.value) for picture in tags.get('WM/Picture', [])]
+	# Picture type 3 is "front cover" in the ID3 standard, so put those first
+	pictures = sorted(tags.getall('APIC'), key=lambda picture: picture.type != 3)
+	return [picture.data for picture in pictures]
+
 # A song's album art as (data, type), or None if it hasn't got any
 def album_art(song):
 	path = song_file(song)
-	# 1. Art stored inside the MP3's tags
+	# 1. Art stored inside the song's tags
 	try:
-		tags = MP3(path).tags
-		pictures = tags.getall('APIC') if tags is not None else []
+		pictures = pictures_inside(path)
 	except Exception as e:
 		print('Could not read album art from', path, e)
 		pictures = []
-	# Picture type 3 is "front cover" in the ID3 standard, so put those first
-	pictures.sort(key=lambda picture: picture.type != 3)
 	for picture in pictures:
-		kind = picture_type(picture.data)
+		kind = picture_type(picture)
 		if kind:
-			return picture.data, kind
+			return picture, kind
 	# 2. A cover picture in the same folder as the song (any upper/lower case)
 	folder = os.path.dirname(path)
 	files = {name.lower(): name for name in os.listdir(folder)}
@@ -451,7 +496,7 @@ def album_art(song):
 				return data, kind
 	return None
 
-# Size the album art is sent at (pixels). Pictures inside MP3s can be bigger than the song's
+# Size the album art is sent at (pixels). Pictures inside songs can be bigger than the song's
 # first minute of music, so shrinking them lets the song start sooner.
 ART_SIZE = 300
 

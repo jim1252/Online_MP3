@@ -313,7 +313,7 @@ async function add_songs() {
 			paths = found.filter((path) => !already.has(path));
 			skipped = found.length - paths.length;
 			if (!paths.length) {
-				set_status(found.length ? 'Everything in that folder is already in the playlist' : 'No MP3 songs in that folder');
+				set_status(found.length ? 'Everything in that folder is already in the playlist' : 'No songs in that folder');
 				return;
 			}
 			if (paths.length > BIG_FOLDER) {
@@ -474,9 +474,15 @@ audio.onwaiting = () => {
 
 audio.onerror = () => {
 	if (!current || stopped) return;
-	const title = current.title;
+	const song = current;
 	stop();
-	set_status(`Can't play ${title}`);
+	const text = `Can't play ${song.title}`;
+	set_status(text);
+	// Ask the server if it knows why (copy-protected, for example)
+	ask_server('api/check?path=' + encodeURIComponent(song.path)).catch((e) => {
+		// Unless something else has been started in the meantime
+		if (stopped && current === song) set_status(`${text}: ${e.message}`);
+	});
 };
 
 // How long the song is. The browser knows best once it has loaded it.
