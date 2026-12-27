@@ -87,7 +87,8 @@ async function show_menu(items, x, y) {
 		};
 		menu.append(button);
 	}
-	document.body.append(menu);
+	// A pop-up window covers everything else on the page, so a menu opened from one goes inside it
+	($('dialog').open ? $('dialog') : document.body).append(menu);
 	// Keep it on the screen
 	menu.style.left = Math.max(4, Math.min(x, innerWidth - menu.offsetWidth - 4)) + 'px';
 	menu.style.top = Math.max(4, Math.min(y, innerHeight - menu.offsetHeight - 4)) + 'px';
@@ -133,6 +134,7 @@ function show_window(title, parts, answers) {
 function close_window(answer) {
 	const finish = finish_window;
 	finish_window = null;
+	close_menu();
 	$('dialog').close();
 	if (finish) finish(answer);
 }
@@ -140,7 +142,9 @@ function close_window(answer) {
 // Esc (or Back on a phone) counts as Cancel
 $('dialog').addEventListener('cancel', (event) => {
 	event.preventDefault();
-	close_window(null);
+	// If there's a menu open in the window, only close that
+	if (open_menu) close_menu();
+	else close_window(null);
 });
 
 // A message with an OK button

@@ -3,6 +3,7 @@
 #
 # This file only answers requests from the web page. The work is done in:
 #   library.py            - songs, tags, playlists, play counts and ratings
+#   search.py             - finding songs by artist, album, track, genre and year
 #   visualiser.py         - works out the bouncing bars
 #   static/player.js      - the player itself, which runs in the browser
 
@@ -11,6 +12,7 @@ import os
 from flask import Flask, Response, abort, jsonify, render_template, request
 from werkzeug.wsgi import wrap_file
 import library
+import search
 import visualiser
 from themes import THEMES
 
@@ -130,6 +132,16 @@ def browse():
 def folder():
 	return jsonify(songs=library.songs_in_folder(request.args.get('folder', '')))
 
+# Find songs. The address has whatever's typed in the search boxes, e.g. api/search?artist=abba&year=1970s
+@app.get('/api/search')
+def find():
+	start = max(0, request.args.get('start', 0, type=int))
+	return jsonify(search.search(request.args, start))
+
+@app.get('/api/genres')
+def genres():
+	return jsonify(genres=search.genres())
+
 @app.post('/api/played')
 def played():
 	return jsonify(library.count_play(sent('song')))
@@ -172,5 +184,7 @@ if __name__ == '__main__':
 	if not os.path.isdir(library.music_folder):
 		print("WARNING: the music folder isn't there - check config.ini")
 	print(f'Running on port {library.port} - open http://homeserver:{library.port}')
+	# Get the songs ready for searching, in the background
+	search.start_reading()
 	# threads = how many requests can be answered at the same moment
 	serve(app, host=library.host, port=library.port, threads=12)

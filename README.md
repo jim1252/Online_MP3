@@ -72,6 +72,21 @@ sudo systemctl reload apache2
 
 There's no password, so anyone on the home network can use it. Don't open its port to the internet.
 
+## Finding songs
+
+**Search** (or the F key) looks through the whole collection. Fill in as many boxes as you like: a song has
+to match all of them.
+
+- Capitals, accents and punctuation don't matter, and part of a word is enough: `acdc` finds AC/DC.
+- **Anything** looks at everything about a song, including its folder and file name.
+- **Year** can be `1985`, `1980s`, `1980-1989`, `1980-` (since) or `-1980` (up to).
+- With every box empty it lists all the music.
+
+The first time the player starts, it reads the details of every song in the background. That can take a
+while with a big collection; Search shows how far it's got, and finds the songs it's read so far.
+After that it only reads new and changed songs. It looks for those when the player starts, and when
+somebody searches if it hasn't looked in the last 10 minutes.
+
 ## Bringing playlists over from MP3_Player
 
 Copy the `.m3u` files into the `playlists` folder here. They have the other computer's paths in them
@@ -100,12 +115,6 @@ sudo systemctl restart online-mp3
 ## If something's wrong
 
 `journalctl -u online-mp3 -n 50` shows the last 50 lines from the player.
-
-## Next
-
-- All Music: every song on the server in one list
-- Search across all the folders
-- Add songs to playlists straight from that list
 
 If songs are slow to start, it's usually the network rather than the player. On the server, this
 shows how fast it can send a song without the network being involved (put a real song's path in):
